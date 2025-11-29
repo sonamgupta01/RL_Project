@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Learning Dashboard</title>
+  <style>
+    :root { --bg:#0f172a; --card:#111827; --text:#e5e7eb; --muted:#9ca3af; --accent:#38bdf8; --accent2:#a78bfa; }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:linear-gradient(180deg,#0b1220,#0f172a);color:var(--text)}
+    a{color:inherit;text-decoration:none}
+    header{padding:32px 24px;border-bottom:1px solid #1f2937;background:rgba(17,24,39,.6);backdrop-filter:blur(6px);position:sticky;top:0;z-index:10}
+    .brand{display:flex;align-items:center;gap:12px;font-weight:700;letter-spacing:.3px}
+    .brand .logo{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;font-weight:800;color:#0f172a}
+    .container{max-width:1100px;margin:0 auto;padding:24px}
+    .hero{display:grid;grid-template-columns:1.6fr 1fr;gap:20px;align-items:center;margin-top:10px}
+    .hero h1{font-size:32px;margin:0 0 10px}
+    .hero p{color:var(--muted);margin:0 0 16px}
+    .actions{display:flex;flex-wrap:wrap;gap:12px}
+    .btn{padding:12px 16px;border-radius:10px;border:1px solid #1f2937;background:#0b1220;color:var(--text);display:inline-flex;align-items:center;gap:8px;transition:all .2s ease}
+    .btn.primary{background:linear-gradient(135deg,#0ea5e9,#6366f1);border-color:transparent;color:#0f172a;font-weight:700}
+    .btn:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(99,102,241,.15)}
+    .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:24px}
+    .card{border:1px solid #1f2937;border-radius:12px;background:linear-gradient(180deg,#0b1220,#0f172a);padding:16px}
+    .card h3{margin:0 0 8px;font-size:18px}
+    .card p{color:var(--muted);margin:0}
+    @media (max-width:900px){.hero{grid-template-columns:1fr}.grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container brand">
+      <div class="logo">RL</div>
+      <div>NRL Intelligent Tutoring System</div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div>
+        <h1>Learning Dashboard</h1>
+        <p>Progress through curated courses with level-gated assessments. Prerequisites and points are enforced globally.</p>
+        <div class="actions">
+          <a class="btn primary" href="#" id="continueBtn">Continue Learning</a>
+          <a href="system_overview.html">
+            <button class="btn">System Overview</button>
+          </a>
+          <a href="project_documentation.html">
+            <button class="btn">Documentation</button>
+          </a>
+          <a class="btn" href="detailed.html">RL Simulator Page</a>
+        </div>
+        <div class="grid" style="margin-top:18px;">
+          <div class="card"><h3>Total Points</h3><p id="totalPoints">0</p></div>
+          <div class="card"><h3>Unlocked Courses</h3><p id="unlockedCount">0</p></div>
+          <div class="card"><h3>Locked Courses</h3><p id="lockedCount">0</p></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Recommendations</h3>
+        <p id="recommendations" style="color:var(--muted);">Loading...</p>
+      </div>
+    </section>
+
+    <section class="card" style="margin-top:24px;">
+      <h3>Courses</h3>
+      <div class="grid" id="coursesGrid"></div>
+    </section>
+
+    <footer>© NRL Intelligent Tutoring System · Served locally</footer>
+  </main>
+
+  <script>
+    const state = { courses: {}, progress: { total_points: 0, courses: {} } };
+    const el = id => document.getElementById(id);
+    const lockBadge = (locked) => `<span style="display:inline-block;padding:4px 8px;border-radius:8px;border:1px solid #1f2937;margin-left:8px;color:${locked?'#fca5a5':'#10b981'}">${locked?'Locked':'Unlocked'}</span>`;
+
+    function prerequisitesMet(course) {
+      const reqs = course.prerequisites || [];
+      if (!reqs.length) return true;
+      return reqs.every(reqId => {
+        const cp = state.progress.courses[reqId];
+        if (!cp) return false;
+        return cp.advanced && cp.advanced.completed;
+      });
+    }
+
+    function nextAction() {
+      for (const [title, course] of Object.entries(state.courses)) {
+        const locked = !prerequisitesMet(course);
+        if (locked) continue;
+        const cid = course.id;
+        const levels = course.levels.map(l=>l.id);
+        const cp = state.progress.courses[cid]||{};
+        for (const lvl of levels) {
+          if (!cp[lvl] || !cp[lvl].completed) return { course, level: lvl };
+        }
+      }
+      return null;
+    }
+
+    function render() {
+      el('totalPoints').textContent = state.progress.total_points||0;
+      const grid = el('coursesGrid');
+      grid.innerHTML = '';
+      let unlocked=0, locked=0;
+      for (const [title, course] of Object.entries(state.courses)) {
+        const lockedCourse = !prerequisitesMet(course);
+        lockedCourse?locked++:unlocked++;
+        const cid = course.id;
+        const cp = state.progress.courses[cid]||{};
+        const levelsHtml = course.levels.map((lvl, idx)=>{
+          const prev = course.levels[idx-1];
+          const prevDone = idx===0 ? true : (cp[prev.id] && cp[prev.id].completed);
+          const done = cp[lvl.id] && cp[lvl.id].completed;
+          const canOpen = prevDone && !lockedCourse;
+          const pct = done?100:(cp[lvl.id]?50:0);
+          const url = `course.html?course=${cid}&level=${lvl.id}`;
+          return `<div class='card'>
+            <div style='display:flex;align-items:center;justify-content:space-between'>
+              <div><strong>${lvl.name}</strong> ${lockBadge(!canOpen)}</div>
+              <div style='font-size:12px;color:var(--muted)'>${pct}%</div>
+            </div>
+            <div style='height:8px;border-radius:6px;background:#1f2937;margin:8px 0;'>
+              <div style='height:100%;width:${pct}%;border-radius:6px;background:linear-gradient(135deg,#0ea5e9,#6366f1);'></div>
+            </div>
+            <div style='display:flex;gap:8px'>
+              <a class='btn' ${canOpen?`href='${url}'`:`href="#" onclick="alertPrereq('${cid}')"`}>Open</a>
+              ${cid==='rl' && lvl.id==='advanced' ? `<a class='btn' href='detailed.html#simulation'>Open RL Simulator</a>`:''}
+            </div>
+          </div>`;
+        }).join('');
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `<h3 style='display:flex;align-items:center;justify-content:space-between'>${title} ${lockBadge(lockedCourse)}</h3>
+          <p style='color:var(--muted)'>${course.description}</p>
+          <div style='margin-top:12px'>Prerequisites: ${(course.prerequisites||[]).length? (course.prerequisites.join(', ') ): 'None'}</div>
+          <div class='grid' style='margin-top:12px'>${levelsHtml}</div>`;
+        grid.appendChild(card);
+      }
+      el('unlockedCount').textContent = unlocked;
+      el('lockedCount').textContent = locked;
+      const rec = nextAction();
+      if (rec) {
+        el('recommendations').textContent = `Start ${rec.course.id.toUpperCase()} - ${rec.level.charAt(0).toUpperCase()+rec.level.slice(1)} level`;
+        el('continueBtn').onclick = ()=>{ window.location.href = `course.html?course=${rec.course.id}&level=${rec.level}`; };
+      } else {
+        el('recommendations').textContent = 'All set! Explore advanced topics.';
+      }
+    }
+
+    function alertPrereq(courseId){
+      if (courseId==='rl') {
+        alert('You must complete ML and DL (Advanced) before starting RL.');
+      } else {
+        alert('Prerequisites not met for this course. Please complete required courses first.');
+      }
+    }
+
+    async function init(){
+      try {
+        el('recommendations').textContent = 'Loading courses...';
+        const [coursesRes, progRes] = await Promise.all([
+          fetch('/api/courses'), fetch('/api/progress')
+        ]);
+        
+        if (!coursesRes.ok || !progRes.ok) {
+          throw new Error('Failed to load data from server');
+        }
+        
+        const courses = await coursesRes.json();
+        const progress = await progRes.json();
+        state.courses = courses.courses;
+        state.progress = progress;
+        render();
+      } catch (error) {
+        console.error('Failed to initialize:', error);
+        el('recommendations').textContent = '❌ Error loading data. Please refresh the page.';
+        el('recommendations').style.color = '#fca5a5';
+      }
+    }
+    init();
+  </script>
+</body>
+</html>

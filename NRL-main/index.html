@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NRL Intelligent Tutoring System – Landing Page</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #111827;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --accent: #38bdf8;
+      --accent2: #a78bfa;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; background: linear-gradient(180deg, #0b1220, #0f172a); color: var(--text); }
+    a { color: inherit; text-decoration: none; }
+    header { padding: 32px 24px; border-bottom: 1px solid #1f2937; background: rgba(17, 24, 39, 0.6); backdrop-filter: blur(6px); position: sticky; top: 0; z-index: 10; }
+    .brand { display: flex; align-items: center; gap: 12px; font-weight: 700; letter-spacing: 0.3px; }
+    .brand .logo { width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, var(--accent), var(--accent2)); display: grid; place-items: center; font-weight: 800; color: #0f172a; }
+    .container { max-width: 1100px; margin: 0 auto; padding: 24px; }
+    .hero { display: grid; grid-template-columns: 1.6fr 1fr; gap: 20px; align-items: center; margin-top: 10px; }
+    .hero h1 { font-size: 32px; margin: 0 0 10px; }
+    .hero p { color: var(--muted); margin: 0 0 16px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; }
+    .btn { padding: 12px 16px; border-radius: 10px; border: 1px solid #1f2937; background: #0b1220; color: var(--text); display: inline-flex; align-items: center; gap: 8px; transition: all .2s ease; }
+    .btn.primary { background: linear-gradient(135deg, #0ea5e9, #6366f1); border-color: transparent; color: #0f172a; font-weight: 700; }
+    .btn:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(99, 102, 241, .15); }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 24px; }
+    .card { border: 1px solid #1f2937; border-radius: 12px; background: linear-gradient(180deg, #0b1220, #0f172a); padding: 16px; }
+    .card h3 { margin: 0 0 8px; font-size: 18px; }
+    .card p { color: var(--muted); margin: 0; }
+    .img-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 12px; }
+    .img-card { border: 1px solid #1f2937; border-radius: 12px; overflow: hidden; background: #0b1220; }
+    .img-card img { width: 100%; height: 180px; object-fit: cover; display: block; }
+    footer { margin-top: 28px; padding: 24px; border-top: 1px solid #1f2937; color: var(--muted); font-size: 14px; }
+    @media (max-width: 900px) { .hero { grid-template-columns: 1fr; } .grid { grid-template-columns: 1fr; } .img-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container brand">
+      <div class="logo">RL</div>
+      <div>NRL Intelligent Tutoring System</div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div>
+        <h1>Personalized Learning & Intelligent Assessment</h1>
+        <p>Explore the reinforcement learning tutor, its environment, and the assessment results. Use the quick links below to open documentation and visual outputs.</p>
+        <div class="actions">
+          <a class="btn primary" href="system_overview.html">Open System Overview</a>
+          <a class="btn" href="project_documentation.html">Open Full Documentation</a>
+          <a class="btn" href="detailed.html">Open Detailed Page</a>
+        </div>
+        <div class="grid" style="margin-top:18px;">
+          <div class="card">
+            <h3>Training Script</h3>
+            <p>Run <code>train.py</code> to train the Q-learning agent and save outputs.</p>
+          </div>
+          <div class="card">
+            <h3>Visualization</h3>
+            <p>Run <code>plot_results.py</code> to generate performance plots.</p>
+          </div>
+          <div class="card">
+            <h3>Configuration</h3>
+            <p>Adjust hyperparameters in <code>config.py</code> for quick tests or full runs.</p>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Quick Facts</h3>
+        <p>Shows training rewards, learning curves and reward distribution.</p>
+        <ul style="color:var(--muted); line-height:1.6;">
+          <li>Trained agent stored in <code>trained_agent.pkl</code></li>
+          <li>Training history in <code>training_rewards.pkl</code></li>
+          <li>Plots auto-saved as PNG files</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="card" style="margin-top:24px;">
+      <h3>Assessment & Results</h3>
+      <p class="muted">These figures demonstrate convergence and performance during training.</p>
+      <div class="img-grid">
+        <a class="img-card" href="training_rewards.png" target="_blank" title="Training Rewards">
+          <img src="training_rewards.png" alt="Training Rewards" />
+        </a>
+        <a class="img-card" href="reward_distribution.png" target="_blank" title="Reward Distribution">
+          <img src="reward_distribution.png" alt="Reward Distribution" />
+        </a>
+        <a class="img-card" href="learning_curves.png" target="_blank" title="Learning Curves">
+          <img src="learning_curves.png" alt="Learning Curves" />
+        </a>
+      </div>
+    </section>
+
+    <section class="grid">
+      <div class="card">
+        <h3>Environment</h3>
+        <p>Student learning dynamics and constraints are implemented in <code>student_env.py</code>.</p>
+      </div>
+      <div class="card">
+        <h3>Agent</h3>
+        <p>Q-learning policy and updates live in <code>q_agent.py</code>.</p>
+      </div>
+      <div class="card">
+        <h3>Docs</h3>
+        <p>Read the <a href="README.md">README</a> for setup and usage.</p>
+      </div>
+    </section>
+
+    <footer>
+      © NRL Intelligent Tutoring System · Served locally
+    </footer>
+  </main>
+</body>
+</html>

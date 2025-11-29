@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Course Level</title>
+  <style>
+    :root { --bg:#0f172a; --card:#111827; --text:#e5e7eb; --muted:#9ca3af; --accent:#38bdf8; --accent2:#a78bfa; }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:linear-gradient(180deg,#0b1220,#0f172a);color:var(--text)}
+    a{color:inherit;text-decoration:none}
+    header{padding:24px;border-bottom:1px solid #1f2937;background:rgba(17,24,39,.6);backdrop-filter:blur(6px);position:sticky;top:0;z-index:10}
+    .container{max-width:1000px;margin:0 auto;padding:24px}
+    .btn{padding:10px 14px;border-radius:10px;border:1px solid #1f2937;background:#0b1220;color:var(--text);display:inline-flex;align-items:center;gap:8px;transition:all .2s ease}
+    .btn.primary{background:linear-gradient(135deg,#0ea5e9,#6366f1);border-color:transparent;color:#0f172a;font-weight:700}
+    .card{border:1px solid #1f2937;border-radius:12px;background:linear-gradient(180deg,#0b1220,#0f172a);padding:16px;margin-bottom:16px}
+    .progress{height:10px;border-radius:6px;background:#1f2937}
+    .bar{height:100%;border-radius:6px;background:linear-gradient(135deg,#0ea5e9,#6366f1);width:0%}
+    .q{margin:10px 0;padding:12px;border-radius:10px;border:1px solid #1f2937;background:#0b1220}
+    .opt{margin:6px 0;padding:10px;border-radius:8px;border:1px solid #1f2937;cursor:pointer}
+    .opt.correct{border-color:#10b981}
+    .opt.wrong{border-color:#ef4444}
+    .muted{color:var(--muted)}
+  </style>
+</head>
+<body>
+  <header class="container">
+    <a class="btn" href="dashboard.html">← Dashboard</a>
+  </header>
+  <main class="container">
+    <div class="card">
+      <h2 id="title">Course</h2>
+      <p id="desc" class="muted"></p>
+      <div style="display:flex;gap:12px;align-items:center">
+        <div class="progress" style="flex:1"><div id="bar" class="bar"></div></div>
+        <div id="points" style="min-width:120px;text-align:right">Points: 0</div>
+      </div>
+    </div>
+
+    <div id="warning" class="card" style="display:none;color:#fca5a5">
+      <strong>Prerequisite not met</strong>
+      <p id="warnText" class="muted"></p>
+    </div>
+
+    <section id="assessment" class="card">
+      <h3>Assessment</h3>
+      <div id="questions"></div>
+      <div style="display:flex;gap:8px;margin-top:12px">
+        <button class="btn primary" id="submitBtn">Submit & Complete Level</button>
+        <span id="feedback" class="muted"></span>
+      </div>
+    </section>
+
+    <section id="rlsim" class="card" style="display:none">
+      <h3>RL Logic Simulator</h3>
+      <p class="muted">Interactive simulator integrated from the Advanced RL module.</p>
+      <iframe src="detailed.html#simulation" style="width:100%;height:600px;border:1px solid #1f2937;border-radius:12px;background:#0b1220"></iframe>
+    </section>
+  </main>
+
+  <script>
+    const params = new URLSearchParams(location.search);
+    const courseId = params.get('course');
+    const levelId = params.get('level');
+    const el = id => document.getElementById(id);
+    const state = { course:null, level:null, questions:[], answers:{}, points:0, progress:null };
+
+    function prerequisitesMet(course, progress){
+      const reqs = course.prerequisites||[];
+      if (!reqs.length) return true;
+      return reqs.every(r=>progress.courses[r] && progress.courses[r].advanced && progress.courses[r].advanced.completed);
+    }
+
+    function renderQuestions(){
+      const container = el('questions');
+      container.innerHTML = '';
+      state.questions.forEach((q, qi)=>{
+        const qEl = document.createElement('div');
+        qEl.className = 'q';
+        qEl.innerHTML = `<div><strong>Q${qi+1}.</strong> ${q.q}</div>`;
+        q.opts.forEach((opt, oi)=>{
+          const o = document.createElement('div');
+          o.className = 'opt';
+          o.textContent = opt;
+          o.onclick = ()=>{
+            state.answers[qi]=oi;
+            [...qEl.querySelectorAll('.opt')].forEach(e=>{e.classList.remove('correct','wrong')});
+            o.classList.add(oi===q.a?'correct':'wrong');
+          };
+          qEl.appendChild(o);
+        });
+        container.appendChild(qEl);
+      });
+    }
+
+    async function init(){
+      const coursesRes = await fetch('/api/courses');
+      const coursesData = await coursesRes.json();
+      const progRes = await fetch('/api/progress');
+      const progress = await progRes.json();
+      state.progress = progress;
+      const course = Object.values(coursesData.courses).find(c=>c.id===courseId);
+      if (!course){
+        el('title').textContent = 'Course not found'; return;
+      }
+      state.course = course;
+      state.level = course.levels.find(l=>l.id===levelId);
+      el('title').textContent = `${courseId.toUpperCase()} · ${state.level.name}`;
+      el('desc').textContent = course.description;
+      const hasBeginner = progress.courses[courseId] && progress.courses[courseId].beginner && progress.courses[courseId].beginner.completed;
+      const hasIntermediate = progress.courses[courseId] && progress.courses[courseId].intermediate && progress.courses[courseId].intermediate.completed;
+      const gateLevel = (levelId==='beginner') || (levelId==='intermediate' && hasBeginner) || (levelId==='advanced' && hasIntermediate);
+      const allow = prerequisitesMet(course, progress) && gateLevel;
+      if (!allow){
+        el('warning').style.display = 'block';
+        const reqs = course.prerequisites.length? course.prerequisites.join(' & ').toUpperCase() : (levelId==='intermediate' ? 'Beginner level' : 'Intermediate level');
+        el('warnText').textContent = `You must complete ${reqs} before starting ${courseId.toUpperCase()} ${state.level.name}.`;
+      }
+      const qsRes = await fetch(`/api/assessments/${courseId}/${levelId}`);
+      const qsData = await qsRes.json();
+      state.questions = qsData.questions||[];
+      renderQuestions();
+      el('bar').style.width = ((progress.courses[courseId] && progress.courses[courseId][levelId] && progress.courses[courseId][levelId].completed)?100:0)+ '%';
+      el('points').textContent = `Points: ${progress.total_points||0}`;
+      if (courseId==='rl' && levelId==='advanced') {
+        el('rlsim').style.display='block';
+      }
+    }
+
+    async function submit(){
+      let correct = 0;
+      state.questions.forEach((q,i)=>{ if (state.answers[i]===q.a) correct++; });
+      const pts = Math.round(correct * 10);
+      el('feedback').textContent = `Score: ${correct}/${state.questions.length} · +${pts} points`;
+      const res = await fetch('/api/progress', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ course_id: courseId, level_id: levelId, points: pts, completed: true }) });
+      const up = await res.json();
+      el('bar').style.width = '100%';
+      el('points').textContent = `Points: ${up.progress.total_points}`;
+
+      let nextLevel = null;
+      if (levelId==='beginner') nextLevel = 'intermediate';
+      else if (levelId==='intermediate') nextLevel = 'advanced';
+
+      const actionsId = 'nextActions';
+      let actions = document.getElementById(actionsId);
+      if (!actions){
+        actions = document.createElement('div');
+        actions.id = actionsId;
+        actions.style.marginTop = '12px';
+        actions.style.display = 'flex';
+        actions.style.gap = '8px';
+        el('assessment').appendChild(actions);
+      }
+      actions.innerHTML = '';
+
+      const dashBtn = document.createElement('a');
+      dashBtn.className = 'btn';
+      dashBtn.href = '/';
+      dashBtn.textContent = 'Go to Dashboard';
+      actions.appendChild(dashBtn);
+
+      if (nextLevel){
+        const unlocked = (nextLevel==='intermediate') || (nextLevel==='advanced');
+        if (unlocked){
+          const nextBtn = document.createElement('a');
+          nextBtn.className = 'btn primary';
+          nextBtn.href = `course.html?course=${courseId}&level=${nextLevel}`;
+          nextBtn.textContent = 'Go to Next Level';
+          actions.appendChild(nextBtn);
+        }
+      } else {
+        const nextBtn = document.createElement('a');
+        nextBtn.className = 'btn primary';
+        if (courseId==='rl'){
+          nextBtn.href = 'detailed.html#simulation';
+          nextBtn.textContent = 'Go to RL Simulator';
+        } else {
+          nextBtn.href = '/';
+          nextBtn.textContent = 'Go to Dashboard';
+        }
+        actions.appendChild(nextBtn);
+      }
+    }
+
+    el('submitBtn').onclick = submit;
+    init();
+  </script>
+</body>
+</html>
